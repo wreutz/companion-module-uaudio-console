@@ -1,0 +1,55 @@
+# Runs on every push to a branch and on pull requests.
+name: Test
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  module:
+    name: Module tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+
+      - name: Versions in sync (package.json / manifest)
+        run: npm run check-version
+
+      - name: Tests
+        run: npm test
+
+      - name: Build the Companion package
+        run: npm run package
+
+  macos-app:
+    name: Build hover & turn app (macOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the menu bar app (universal)
+        run: ARCHS="arm64 x86_64" bash helper/build-app.sh
+
+      - name: Build the command-line helper
+        run: swiftc -O -swift-version 5 -o helper/uad-touch-helper helper/uad-touch-helper.swift
+
+      - name: Check the app bundle
+        run: |
+          APP="helper/build/UAD Hover & Turn.app"
+          lipo -info "$APP/Contents/MacOS/UADHoverTurn"
+          test -f "$APP/Contents/Resources/AppIcon.icns"
+          plutil -lint "$APP/Contents/Info.plist"
+          codesign --verify --verbose "$APP"

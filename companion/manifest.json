@@ -1,0 +1,38 @@
+{
+	"$schema": "../node_modules/@companion-module/base/assets/manifest.schema.json",
+	"type": "connection",
+	"id": "uaudio-console",
+	"name": "Universal Audio: UAD Console (Apollo)",
+	"shortname": "uad-console",
+	"description": "Recall UAD plugin presets and switch plugins on/off in UAD Console, with feedback",
+	"version": "0.8.0",
+	"license": "MIT",
+	"repository": "https://github.com/wreutz/companion-module-uaudio-console",
+	"bugs": "https://github.com/wreutz/companion-module-uaudio-console/issues",
+	"maintainers": [
+		{
+			"name": "Wolfgang Reutz",
+			"email": "wreutz@gmail.com"
+		}
+	],
+	"runtime": {
+		"type": "node22",
+		"api": "nodejs-ipc",
+		"apiVersion": "0.0.0",
+		"entrypoint": "../src/main.js"
+	},
+	"legacyIds": [],
+	"manufacturer": "Universal Audio",
+	"products": [
+		"Apollo",
+		"UAD Console"
+	],
+	"keywords": [
+		"uad",
+		"apollo",
+		"unison",
+		"plugin",
+		"preset",
+		"audio interface"
+	]
+}

@@ -1,0 +1,38 @@
+{
+	"name": "companion-module-uaudio-console",
+	"version": "0.8.0",
+	"description": "Bitfocus Companion module for Universal Audio UAD Console (Apollo): plugin preset recall and on/off with feedback",
+	"main": "src/main.js",
+	"type": "module",
+	"scripts": {
+		"test": "node --import ./test/support/register.mjs --test test/*.test.js",
+		"check-version": "node scripts/check-version.mjs",
+		"package": "companion-module-build",
+		"format": "prettier -w .",
+		"probe": "node tools/probe.js",
+		"build-app": "bash helper/build-app.sh --install",
+		"signing-cert": "bash helper/make-signing-cert.sh",
+		"build-helper": "swiftc -O -swift-version 5 -o helper/uad-touch-helper helper/uad-touch-helper.swift"
+	},
+	"license": "MIT",
+	"author": "Wolfgang Reutz <wreutz@gmail.com>",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/wreutz/companion-module-allenheath-sq-mixpad"
+	},
+	"bugs": {
+		"url": "https://github.com/wreutz/companion-module-allenheath-sq-mixpad/issues"
+	},
+	"homepage": "https://github.com/wreutz/companion-module-allenheath-sq-mixpad#readme",
+	"engines": {
+		"node": "^22.20 || ^26.5"
+	},
+	"dependencies": {
+		"@companion-module/base": "~2.2.2"
+	},
+	"devDependencies": {
+		"@companion-module/tools": "^3.2.1",
+		"prettier": "^3.8.1"
+	},
+	"prettier": "@companion-module/tools/.prettierrc.json"
+}

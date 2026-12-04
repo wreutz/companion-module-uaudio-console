@@ -1,0 +1,104 @@
+# Push a tag with the module's version (e.g. v0.8.0) to publish a GitHub release with:
+#   - the Companion package (uaudio-console-<version>.tgz, import it in Companion)
+#   - the hover & turn menu bar app for macOS (universal, ad-hoc signed)
+# The tag must match the version in package.json and companion/manifest.json.
+name: Release
+
+on:
+  push:
+    tags: ['v*', '[0-9]*']
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    name: Check version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: version
+        name: Tag matches package.json and manifest
+        run: node scripts/check-version.mjs "$GITHUB_REF_NAME"
+
+  package:
+    name: Companion package
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+      - name: Tests
+        run: npm test
+      - name: Build the package
+        run: npm run package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: companion-package
+          path: '*.tgz'
+          if-no-files-found: error
+
+  macos-app:
+    name: Hover & turn app
+    needs: check
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the menu bar app (universal)
+        run: ARCHS="arm64 x86_64" bash helper/build-app.sh
+      - name: Zip it
+        run: |
+          cd helper/build
+          ditto -c -k --keepParent "UAD Hover & Turn.app" "$GITHUB_WORKSPACE/UAD-Hover-and-Turn-${{ needs.check.outputs.version }}-macOS.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-app
+          path: '*-macOS.zip'
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    needs: [check, package, macos-app]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Release notes from CHANGELOG.md
+        run: |
+          VERSION="${{ needs.check.outputs.version }}"
+          awk -v v="$VERSION" '
+            /^## / { if (found) exit; if (index($0, "## " v) == 1 || index($0, "## [" v "]") == 1) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          cat >> notes.md <<'NOTES'
+
+          ---
+          **Install the module:** download `uaudio-console-*.tgz` and import it in Companion (Modules → Import module package).
+
+          **Hover & turn (optional):** download the macOS zip, move *UAD Hover & Turn* to Applications. It is not notarized: the first time, right-click the app → *Open*, or run `xattr -dr com.apple.quarantine "/Applications/UAD Hover & Turn.app"`. Then allow it under System Settings → Privacy & Security → Accessibility.
+          NOTES
+          cat notes.md
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          FLAGS=""
+          if [ "${{ needs.check.outputs.prerelease }}" = "true" ]; then FLAGS="--prerelease"; fi
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "v${{ needs.check.outputs.version }}" \
+            --notes-file notes.md \
+            --verify-tag $FLAGS

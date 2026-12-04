@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+
+# Companion package build output (npm run package)
+pkg/
+*.tgz
+
+# macOS helper builds (npm run build-app / npm run build-helper)
+helper/build/
+helper/uad-touch-helper
+
+# Release artifacts built locally
+*-macOS.zip
+dist/
+
+# Logs and test output
+*.log
+npm-debug.log*
+coverage/
+.nyc_output/
+
+# Signing material - never commit keys or certificates (npm run signing-cert keeps them in the keychain)
+*.p12
+*.pem
+*.key
+*.cer
+*.certSigningRequest
+
+# Local environment
+.env
+.env.*
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*~

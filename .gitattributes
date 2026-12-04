@@ -1,0 +1,5 @@
+# Shell scripts must keep Unix line endings (macOS bash fails on CRLF)
+*.sh text eol=lf
+# Generated icon sizes and the icon file are binary
+*.png binary
+*.icns binary
