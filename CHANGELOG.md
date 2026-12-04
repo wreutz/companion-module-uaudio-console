@@ -5,9 +5,9 @@ format `## <version> — <date>`.
 
 ## 0.8.0 — 2026-12-04
 
-- New feedback **Disabled**: gray button with ⚠ and "disabled". All presets end with it — hover &
-  turn while it is switched off (connection settings or the menu bar app), all others while there
-  is no connection to UAD Console.
+- All presets turn gray with ⚠ "disabled" while the connection is disabled in Companion or UAD
+  Console is unreachable (hover & turn: only while disabled), via Companion's internal expression
+  feedback on the module's `connected` / new `running` variables.
 - Diagnostics for hover & turn: variable `hover_last_turn` (+1 / −1) and the direction and distance
   of the last turn in the menu bar app.
 - Tests now run the whole module against a mock engine (`npm test`), including hover & turn with

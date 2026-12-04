@@ -9,7 +9,7 @@ Bitfocus Companion module for Universal Audio **UAD Console** (Apollo interfaces
   **UAD Hover & Turn** menu bar app
 - **Touch & turn**: tap a parameter on the overview page (or nudge it in Console), turn an encoder
 - Ready-made button presets: plugin on/off for every slot of every Apollo, parameter dials,
-  selectable button text, gray ⚠ "disabled" state when a button can't act
+  selectable button text, gray ⚠ "disabled" while the connection is disabled or UAD Console is offline
 - Feedback and variables for presets, on/off state and every parameter's display value
 - Several Apollos at once (e.g. an x16D and a Twin); every slot is labelled with its unit
 - Overview page inside Companion: every unit, channel, slot, plugin, preset and parameter
@@ -106,7 +106,7 @@ src/
   hover.js       hover & turn: client for the menu bar app, or spawns the command-line helper
   overview.js    overview web page (/instance/<label>/), settings text, log output
   presets.js     button presets (templates + per-slot / per-parameter groups), text formats
-  styles.js      shared button styles (disabled)
+  styles.js      shared button styles (disabled look)
   actions.js, feedbacks.js, variables.js, config.js, util.js, upgrades.js
 helper/
   app/           UAD Hover & Turn menu bar app (Swift: AppKit + Network), icon

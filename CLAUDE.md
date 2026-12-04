@@ -22,8 +22,13 @@ own Companion surface module, separate repo), sometimes a touchscreen.
   parameter `NormalizedValue`, and only on slots that hold a plugin.
 - Hover & turn is **optional**: the module must run quietly without the app/helper (no warnings at
   start; one info hint per session when a hover action is used).
-- Every preset ends with the **Disabled** feedback (gray, ⚠, "disabled", from `src/styles.js`) so it
-  wins over other styles. `test/instance.test.js` enforces this.
+- Every preset ends with Companion's `internal:checkExpression` (gray, ⚠, "disabled", style from
+  `src/styles.js`) on `$(<label>:connected) != true` (hover & turn preset: `$(<label>:running) != true`).
+  Our variables are undefined while the connection is disabled and the module isn't running, so this
+  catches "disabled" and (for `connected`) "UAD Console unreachable". Built by `disabledFeedback()` in
+  `src/presets.js`; `test/instance.test.js` enforces it. The owner chose this pattern (also used in
+  their SQ module) over a module-side feedback, which can't run while disabled — don't re-add one.
+  `internal:connection_<label>_status` can NOT be used in presets: see the prefix rewrite below.
 - Keep `package.json` and `companion/manifest.json` versions equal (`npm run check-version`); add a
   `CHANGELOG.md` section per version (the release workflow uses it as release notes).
 - When behaviour changes, update `companion/HELP.md` (shown in Companion) and `README.md`.
@@ -34,7 +39,7 @@ own Companion surface module, separate repo), sometimes a touchscreen.
 
 ```
 src/main.js        Instance: engine connection, discovery, live state, all commands,
-                   touch & turn (focus), hover & turn (startHover/hoverTurn), isDisabled
+                   touch & turn (focus), hover & turn (startHover/hoverTurn)
 src/ua-client.js   Engine TCP client (NUL-terminated JSON frames, get/set/subscribe, reconnect)
 src/discovery.js   Finds devices, channels, slots (inserts + Unison); slot ids d0:in3:s1 / d0:in0:unison / d0:aux1:s0
 src/catalog.js     /plugins/* index → preset lists (folder tree flattened to Folder/Name paths)
@@ -43,7 +48,7 @@ src/hover.js       HoverAppClient (TCP to the menu bar app) and HoverHelper (spa
 src/overview.js    Overview web page served by Companion at /instance/<label>/ (+ /data.json, /refresh, /presets.json, /focus)
 src/presets.js     Template presets + structure; renderFormat() for button texts
 src/feedbacks.js   incl. value feedbacks slot_text/param_text/focus_text that render button text
-src/styles.js      Shared styles (DISABLED_STYLE) — separate file to avoid a presets↔feedbacks import cycle
+src/styles.js      Shared styles (DISABLED_STYLE for the connection-disabled preset look)
 helper/app/        Swift menu bar app (main.swift, Info.plist, icon/), built by helper/build-app.sh
 helper/make-signing-cert.sh   Local code-signing identity so TCC (Accessibility) survives rebuilds
 helper/uad-touch-helper.swift Command-line alternative (stdin/stdout, spawned by the module)
@@ -80,6 +85,16 @@ test/              mock-engine.js, unit tests, end-to-end tests; support/ = stan
   Our own format strings use the token `\n`, converted in `renderFormat()`.
 - Rotary steps in presets: `rotate_left` / `rotate_right`. Surfaces report turns via the surface API
   (`rotateById(id, signed)`, or `rotateLeftById`/`rotateRightById` which use the magnitude only).
+- Module presets may reference a few Companion internals (module API ≥ 2.1): actions
+  `internal:wait/customLog/abortButton/localVariableSet`, feedbacks `internal:checkExpression/
+  buttonPushed/buttonCurrentStep`, plus logic building blocks. Others are dropped by the host.
+  Not allowed (dropped by the host): e.g. `instance_custom_state` ("Connection: When matches
+  specified status") — the owner asked for it; use the expression pattern instead.
+- **Variable prefixes in presets are rewritten:** on import Companion replaces the prefix of every
+  `$(prefix:var)` in variable/expression fields with the connection's real label — all prefixes
+  except `local:` and `this:`. So `$(internal:…)` can't be referenced from presets (it becomes
+  `$(<label>:…)`), and any prefix works for our own variables. Renames are rewritten too.
+- A rename reaches the module as `configUpdated()` with the new `this.label` (presets are rebuilt).
 - `handleHttpRequest(request)`: Companion mounts it at `/instance/<label>/`; `request.path` is
   relative, `request.baseUrl` is the mount point (use it for links/fetch in served pages).
 - `companion-module-build` (from `@companion-module/tools`) sets the packaged manifest version from

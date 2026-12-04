@@ -111,7 +111,7 @@ describe('module against the mock engine', () => {
 		await until(() => inst.vars.focus_param === 'RT Mid')
 	})
 
-	it('builds valid presets, each ending with the Disabled feedback', () => {
+	it('builds valid presets, each ending with the disabled check', () => {
 		for (const [id, p] of Object.entries(inst.presetDefs)) {
 			const entities = [
 				...p.feedbacks.map((f) => ['feedback', f.feedbackId, f.options]),
@@ -121,30 +121,50 @@ describe('module against the mock engine', () => {
 					.map((a) => ['action', a.actionId, a.options]),
 			]
 			for (const [kind, defId, options] of entities) {
+				if (defId.startsWith('internal:')) continue // Companion's own, checked below
 				const def = (kind === 'feedback' ? inst.feedbackDefs : inst.actionDefs)[defId]
 				assert.ok(def, `${id}: unknown ${kind} ${defId}`)
 				for (const key of Object.keys(options))
 					assert.ok(def.options.some((o) => o.id === key), `${id}: ${defId} has no option ${key}`)
 			}
 			const last = p.feedbacks.at(-1)
-			assert.equal(last.feedbackId, 'disabled', `${id}: Disabled must be the last feedback`)
-			assert.equal(last.options.what, id === 'hover_turn' ? 'hover' : 'engine')
-			assert.equal(last.style.text, '⚠\ndisabled')
+			assert.equal(last.feedbackId, 'internal:checkExpression', `${id}: disabled check must be last`)
+			// prefix = our label; never `internal:` (Companion would rewrite it to our label anyway)
+			assert.equal(
+				last.options.expression,
+				id === 'hover_turn' ? '$(uad-console:running) != true' : '$(uad-console:connected) != true',
+			)
+			assert.deepEqual(last.style, { bgcolor: 0x4a4a4a, color: 0xd8d8d8, text: '⚠\ndisabled', size: 'auto' })
+			assert.ok(!p.feedbacks.some((f) => f.feedbackId === 'disabled'))
 		}
 		for (const section of inst.presetStructure)
 			for (const group of section.definitions)
 				if (typeof group === 'object' && group.type === 'template') assert.ok(inst.presetDefs[group.presetId])
 	})
 
-	it('shows the disabled state while UAD Console is unreachable', async () => {
-		assert.equal(fb('disabled', { what: 'engine' }), false)
-		assert.equal(fb('disabled', { what: 'hover' }), true, 'hover & turn is switched off in this test')
-		inst.fbChecks.length = 0
+	it('sets the variables the disabled check reads', async () => {
+		assert.equal(inst.vars.running, true)
+		assert.equal(inst.vars.connected, true)
 		engine.dropClients()
-		await until(() => fb('disabled', { what: 'engine' }) === true, 3000, 'disabled')
-		await until(() => inst.fbChecks.includes('disabled'), 1000, 'feedback refresh')
+		await until(() => inst.vars.connected === false, 3000, 'connected = false')
+		assert.equal(inst.vars.running, true)
 		await until(() => inst.status.at(-1)?.[0] === 'ok', 8000, 'reconnect')
-		await until(() => fb('disabled', { what: 'engine' }) === false, 3000, 'enabled again')
+		await until(() => inst.vars.connected === true, 3000, 'connected = true')
+	})
+
+	it('uses the new connection label after a rename', async () => {
+		const stub = Object.getPrototypeOf(Object.getPrototypeOf(inst))
+		const desc = Object.getOwnPropertyDescriptor(stub, 'label')
+		Object.defineProperty(inst, 'label', { get: () => 'apollo', configurable: true })
+		try {
+			await inst.configUpdated({ ...inst.config })
+			const exprs = Object.values(inst.presetDefs).map((p) => p.feedbacks.at(-1).options.expression)
+			assert.ok(exprs.every((e) => e.startsWith('$(apollo:')))
+		} finally {
+			delete inst.label
+			assert.ok(desc)
+			await inst.configUpdated({ ...inst.config })
+		}
 	})
 
 	it('serves the overview page and selects a parameter by tap', async () => {

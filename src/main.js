@@ -122,7 +122,6 @@ export default class UADConsoleInstance extends InstanceBase {
 			this.watchers.clear()
 			this.catalog.reset(client)
 			this.queueVariables({ connected: true })
-			this.queueFeedbacks('disabled')
 			this.runDiscovery()
 		})
 		client.on('disconnected', (err) => {
@@ -133,7 +132,6 @@ export default class UADConsoleInstance extends InstanceBase {
 					: 'Disconnected from UA Mixer Engine',
 			)
 			this.queueVariables({ connected: false })
-			this.queueFeedbacks('disabled')
 		})
 		client.on('message', (path, data) => {
 			const handler = this.watchers.get(path)
@@ -624,13 +622,7 @@ export default class UADConsoleInstance extends InstanceBase {
 	setHoverStatus(status) {
 		this.hoverStatus = status
 		this.queueVariables({ hover_status: status })
-		this.queueFeedbacks('hover_ready', 'disabled')
-	}
-
-	/** For the "Disabled" feedback: can buttons of this kind do anything right now? */
-	isDisabled(what) {
-		if (what === 'hover') return this.hoverStatus === 'off' || this.hoverStatus === 'disabled in menu bar app'
-		return !this.client?.connected
+		this.queueFeedbacks('hover_ready')
 	}
 
 	hoverTurn(steps) {
@@ -757,7 +749,7 @@ export default class UADConsoleInstance extends InstanceBase {
 		UpdatePresets(this)
 		this.queueFocusVariables()
 		this.queueFeedbacks('slot_text', 'param_text', 'focus_text', 'focus_active', 'focus_locked')
-		this.queueVariables({ connected: !!this.client?.connected })
+		this.queueVariables({ connected: !!this.client?.connected, running: true })
 		this.queueAllSlotVariables()
 	}
 

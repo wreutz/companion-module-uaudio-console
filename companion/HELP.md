@@ -107,7 +107,7 @@ npm run build-app      # builds, copies to Applications, starts it
 
 - Preset **Touch & turn → Hover & turn**: rotate = turn the control under the pointer,
   press = fine mode (amber). Red = the app isn't ready (`$(uad-console:hover_status)` says why).
-  Gray with ⚠ "disabled" = hover & turn is switched off.
+  Gray with ⚠ "disabled" = this connection is disabled in Companion.
 - Or build your own: action **Hover & turn: turn control under mouse pointer** with `+1` in
   *Rotate right* and `-1` in *Rotate left*; **Hover & turn: fine mode** on the press.
 - Connection settings → *Hover & turn*: on/off, pixels per detent (normal and fine), an optional
@@ -133,7 +133,8 @@ missing.
 | No dial icon in the menu bar | On a MacBook with a notch, icons behind the notch are hidden when the menu bar is full — quit or hide other menu bar apps. On newer macOS check System Settings → Menu Bar. Open the app again to get its window. |
 | Allowed in System Settings, app still says "Allow Accessibility" | Click **Relaunch**. If it persists: quit the app, remove *UAD Hover & Turn* from the Accessibility list with **−**, open the app and allow it again — or `tccutil reset Accessibility local.companion.uad-hover-turn`. Happens after rebuilds signed ad-hoc; `npm run signing-cert` prevents it. |
 | Button red, `hover_status` = "app not running" | Start the app (or switch on Launch at Login). |
-| Button gray "disabled" | Switched off: *Enabled* in the app, or *Hover & turn* in the connection settings. |
+| Button red, `hover_status` = "off" or "disabled in menu bar app" | Switched off: *Hover & turn* in the connection settings, or *Enabled* in the app. |
+| Button gray "disabled" | Hover & turn preset: the connection is disabled in Companion. Other presets: disabled, or UAD Console not reachable. |
 | Turns do nothing, `hover_blocked` shows an app name | The pointer isn't over UAD Console. If Console has another name on your Mac, adjust *Only turn in apps matching*. |
 | Only one direction works | Check `hover_last_turn` and the app's "Last turn" line while turning; check that the button's *Rotate left* action is enabled. |
 | A switch toggles while turning | Turning over a switch clicks it — keep the pointer on knobs, faders and sends. |
@@ -214,17 +215,34 @@ parameter**, if you build buttons yourself.
 
 ### Feedbacks
 
-- **Disabled** — gray with ⚠ "disabled" while a button can't do anything: *not connected to UAD
-  Console*, or *hover & turn is switched off*. All presets end with it; put it last on your own
-  buttons so it wins over other styles.
 - **Plugin: preset is active** — true while the slot has that preset loaded (*Learn* works here too).
 - **Plugin: is on** — true while the plugin is switched on. Tick *Invert* for an "off" style.
 - **Plugin: slot holds a plugin** — optionally a specific one (name contains …).
 
+### Disabled state
+
+All presets turn gray with ⚠ "disabled" (it wins over all other styles):
+
+- **while this connection is disabled in Companion** — all presets
+- **while UAD Console isn't reachable** — all presets except hover & turn, which works without it
+
+The module isn't running while disabled, so its own feedbacks can't do this. The presets use
+Companion's internal feedback *Logic: Check boolean expression* on the module's variables, which
+don't exist while the connection is disabled:
+
+```
+$(uad-console:connected) != true     ← disabled or UAD Console not reachable
+$(uad-console:running) != true       ← disabled (hover & turn)
+```
+
+Use the same on your own buttons, with your connection's label. Companion updates the label in
+these expressions when you rename the connection.
+
 ### Variables
 
 For every slot that holds (or held) a plugin:
-`$(uad-console:d0_in3_s1_plugin)`, `…_preset`, `…_power` (ON/OFF), plus `$(uad-console:connected)`.
+`$(uad-console:d0_in3_s1_plugin)`, `…_preset`, `…_power` (ON/OFF), plus `$(uad-console:connected)`
+(true while UAD Console is reachable) and `$(uad-console:running)` (always true while the module runs).
 Replace `uad-console` with your connection's label.
 
 ### Preset names

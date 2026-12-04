@@ -5,7 +5,7 @@
 	"name": "Universal Audio: UAD Console (Apollo)",
 	"shortname": "uad-console",
 	"description": "Recall UAD plugin presets and switch plugins on/off in UAD Console, with feedback",
-	"version": "0.8.0",
+	"version": "0.8.1",
 	"license": "MIT",
 	"repository": "https://github.com/wreutz/companion-module-uaudio-console",
 	"bugs": "https://github.com/wreutz/companion-module-uaudio-console/issues",

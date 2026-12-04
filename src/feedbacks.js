@@ -1,5 +1,4 @@
 import { slotOption, paramOption } from './actions.js'
-import { DISABLED_STYLE } from './styles.js'
 import { renderFormat, SLOT_TOKENS, PARAM_TOKENS, DEFAULT_BUTTON_FORMAT, DEFAULT_DIAL_FORMAT } from './presets.js'
 import { splitParamChoice, findParam } from './params.js'
 
@@ -179,28 +178,6 @@ export function UpdateFeedbacks(self) {
 			defaultStyle: { bgcolor: AMBER, color: BLACK },
 			options: [],
 			callback: () => !!self.hoverFine,
-		},
-
-		disabled: {
-			type: 'boolean',
-			name: 'Disabled',
-			description:
-				'Shows a button as disabled: hover & turn switched off (connection settings or the menu bar app), ' +
-				'or no connection to UAD Console. Put it last, so it wins over other styles.',
-			defaultStyle: DISABLED_STYLE,
-			options: [
-				{
-					id: 'what',
-					type: 'dropdown',
-					label: 'Disabled when',
-					default: 'engine',
-					choices: [
-						{ id: 'engine', label: 'not connected to UAD Console' },
-						{ id: 'hover', label: 'hover & turn is switched off' },
-					],
-				},
-			],
-			callback: (feedback) => self.isDisabled(feedback.options.what),
 		},
 
 		hover_ready: {

@@ -94,13 +94,12 @@ describe('hover & turn via the menu bar app', () => {
 		app.pointerApp = 'UAD Console'
 	})
 
-	it('shows "disabled" when switched off in the app, red when the permission is missing', async () => {
+	it('follows the app being switched off and the permission missing', async () => {
 		app.broadcast({ event: 'ready', trusted: true, enabled: false })
 		await until(() => inst.vars.hover_status === 'disabled in menu bar app')
-		assert.equal(fb('disabled', { what: 'hover' }), true)
+		assert.equal(fb('hover_ready'), false)
 		app.broadcast({ event: 'ready', trusted: false, enabled: true })
 		await until(() => inst.vars.hover_status === 'needs Accessibility permission')
-		assert.equal(fb('disabled', { what: 'hover' }), false)
 		assert.equal(fb('hover_ready'), false)
 		app.broadcast({ event: 'ready', trusted: true, enabled: true })
 		await until(() => inst.vars.hover_status === 'ready')
@@ -121,13 +120,13 @@ describe('hover & turn via the menu bar app', () => {
 		await until(() => app.configs.at(-1)?.px === 6, 5000, 'new settings')
 	})
 
-	it('shows "disabled" when switched off in the connection settings', async () => {
+	it('can be switched off and on in the connection settings', async () => {
 		await inst.configUpdated({ ...inst.config, hoverEnabled: false })
 		await until(() => inst.vars.hover_status === 'off')
-		assert.equal(fb('disabled', { what: 'hover' }), true)
+		assert.equal(fb('hover_ready'), false)
 		await inst.configUpdated({ ...inst.config, hoverEnabled: true })
 		await until(() => inst.vars.hover_status === 'ready', 5000, 'on again')
-		assert.equal(fb('disabled', { what: 'hover' }), false)
+		assert.equal(fb('hover_ready'), true)
 	})
 })
 

@@ -20,6 +20,7 @@ export function paramVariableValues(slot) {
 export function UpdateVariableDefinitions(self) {
 	const defs = {
 		connected: { name: 'Connected to UA Mixer Engine' },
+		running: { name: 'Module is running (always true; undefined while the connection is disabled)' },
 		focus_param: { name: 'Touch & turn: parameter' },
 		focus_value: { name: 'Touch & turn: value (display text)' },
 		focus_plugin: { name: 'Touch & turn: plugin' },

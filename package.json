@@ -1,6 +1,6 @@
 {
 	"name": "companion-module-uaudio-console",
-	"version": "0.8.0",
+	"version": "0.8.1",
 	"description": "Bitfocus Companion module for Universal Audio UAD Console (Apollo): plugin preset recall and on/off with feedback",
 	"main": "src/main.js",
 	"type": "module",

@@ -28,8 +28,21 @@ export const PARAM_TOKENS = '{param} {value} {percent} ' + SLOT_TOKENS
 
 const expr = (value) => ({ isExpression: true, value })
 
-/** Last feedback of every preset: gray + ⚠ + "disabled" while the button can't do anything. */
-const disabledFeedback = (what) => ({ feedbackId: 'disabled', options: { what }, style: DISABLED_STYLE })
+/**
+ * Last feedback of every preset (highest priority): gray + ⚠ + "disabled".
+ * Companion's internal expression feedback, not one of ours: a disabled connection isn't running, so
+ * its own feedbacks are dropped — but its variables are then undefined, which the expression catches.
+ *   'engine': `connected` is false while UAD Console is unreachable, undefined while disabled
+ *   'hover':  `running` is always true while the module runs (hover & turn works without the engine)
+ * `!= true` gives the same answer with loose and strict comparison. The prefix is rewritten by
+ * Companion to the connection's real label on import (all prefixes except `local:` and `this:`), and
+ * again when the connection is renamed.
+ */
+export const disabledFeedback = (connectionLabel, what = 'engine') => ({
+	feedbackId: 'internal:checkExpression',
+	options: { expression: `$(${connectionLabel}:${what === 'hover' ? 'running' : 'connected'}) != true` },
+	style: DISABLED_STYLE,
+})
 
 /** Ready-made button texts offered in the "text styles" group. */
 export const TEXT_STYLES = [
@@ -43,6 +56,8 @@ export const TEXT_STYLES = [
 ]
 
 export function UpdatePresets(self) {
+	const label = self.label || 'uad-console'
+	const disabled = disabledFeedback(label)
 	const buttonFormat = String(self.config?.buttonFormat || DEFAULT_BUTTON_FORMAT)
 	const dialFormat = String(self.config?.dialFormat || DEFAULT_DIAL_FORMAT)
 
@@ -85,7 +100,7 @@ export function UpdatePresets(self) {
 					isInverted: true,
 					style: { color: DIM, bgcolor: BLACK },
 				},
-				disabledFeedback('engine'),
+				disabled,
 			],
 		},
 
@@ -125,7 +140,7 @@ export function UpdatePresets(self) {
 			],
 			feedbacks: [
 				{ feedbackId: 'plugin_power', options: { slot: expr('$(local:param)') }, style: { bgcolor: GREEN, color: WHITE } },
-				disabledFeedback('engine'),
+				disabled,
 			],
 		},
 
@@ -163,7 +178,7 @@ export function UpdatePresets(self) {
 					options: { param: expr('$(local:param)'), compare: 'eq', value: expr('$(local:value)'), tolerance: 0.5 },
 					style: { bgcolor: AMBER, color: BLACK },
 				},
-				disabledFeedback('engine'),
+				disabled,
 			],
 		},
 	}
@@ -199,7 +214,7 @@ export function UpdatePresets(self) {
 		feedbacks: [
 			{ feedbackId: 'focus_active', options: {}, style: { bgcolor: 0x1f3b57, color: WHITE } },
 			{ feedbackId: 'focus_locked', options: {}, style: { bgcolor: AMBER, color: BLACK } },
-			disabledFeedback('engine'),
+			disabled,
 		],
 	}
 
@@ -234,7 +249,7 @@ export function UpdatePresets(self) {
 		feedbacks: [
 			{ feedbackId: 'hover_fine', options: {}, style: { bgcolor: AMBER, color: BLACK } },
 			{ feedbackId: 'hover_ready', options: {}, isInverted: true, style: { bgcolor: 0x8b1a1a, color: WHITE } },
-			disabledFeedback('hover'),
+			disabledFeedback(label, 'hover'),
 		],
 	}
 
