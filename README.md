@@ -74,15 +74,20 @@ macOS menu bar app, **UAD Hover & Turn** (`helper/app`). It performs a short ver
 control under the pointer for each detent, only when the pointer is over UAD Console, and only
 accepts connections from the same Mac (127.0.0.1:47210). The module works fully without it.
 
-**Install from a release:** download `UAD-Hover-and-Turn-<version>-macOS.zip`, move the app to
-Applications, then right-click → *Open* the first time (it is not notarized).
+**Install from a release:** download `UAD-Hover-and-Turn-<version>-macOS.zip` and move the app to
+Applications. Releases are signed with Developer ID and notarized by Apple once the signing secrets
+are set up (see [Signing and notarizing](#signing-and-notarizing-the-app)); before that, right-click
+→ *Open* the first time.
 
 **Or build it** (needs the Xcode command line tools — Homebrew installs them):
 
 ```sh
-npm run signing-cert   # once: local signing certificate, so the permission survives rebuilds
-npm run build-app      # build, copy to /Applications, start
+npm run build-app             # build, sign, copy to /Applications, start
+npm run build-app:notarized   # same, signed with Developer ID and notarized by Apple
 ```
+
+Without an Apple Developer membership, run `npm run signing-cert` once first: a local certificate,
+so the Accessibility permission survives rebuilds.
 
 **Then:** allow *UAD Hover & Turn* under System Settings → Privacy & Security → Accessibility,
 and switch on *Launch at Login* in its menu (dial icon) or window. The Companion connection finds
@@ -93,6 +98,56 @@ Details, settings and troubleshooting (hidden menu bar icon, permission not pick
 
 Alternative without the app: a command-line helper started by Companion (`npm run build-helper`,
 connection setting *Hover & turn via → Command-line helper*); the permission then goes to Companion.
+
+## Signing and notarizing the app
+
+With an Apple Developer Program membership, the menu bar app is signed with your **Developer ID**
+and **notarized** by Apple: it opens without Gatekeeper warnings on any Mac, and macOS keeps its
+Accessibility permission across updates (the permission is tied to your Team ID). `build-app.sh`
+picks a Developer ID certificate automatically when one is in your keychain.
+
+**Once, on your Mac:**
+
+1. **Developer ID certificate:** Xcode → Settings → Accounts → add your Apple ID → select the team
+   → *Manage Certificates…* → **+** → **Developer ID Application**. Check it is there:
+   ```sh
+   security find-identity -v -p codesigning   # shows "Developer ID Application: Your Name (TEAMID)"
+   ```
+2. **Notary credentials:** create an app-specific password at [appleid.apple.com](https://appleid.apple.com)
+   (Sign-In and Security → App-Specific Passwords). Your Team ID is on
+   [developer.apple.com/account](https://developer.apple.com/account) → Membership details. Then:
+   ```sh
+   xcrun notarytool store-credentials uad-hover-notary --apple-id you@example.com --team-id TEAMID
+   ```
+   (asks for the app-specific password and stores it in your keychain)
+3. **Build:**
+   ```sh
+   npm run build-app:notarized
+   ```
+   Signs with hardened runtime, sends the app to Apple (usually 1–5 minutes), staples the ticket,
+   installs it. If Apple rejects it, the script prints Apple's log.
+4. The signature changed, so allow the app **once more** under Privacy & Security → Accessibility
+   (remove the old entry with **−** first). From now on the permission survives rebuilds.
+5. Check it:
+   ```sh
+   spctl --assess --type execute -vv "/Applications/UAD Hover & Turn.app"   # source=Notarized Developer ID
+   ```
+
+The local certificate from `npm run signing-cert` isn't needed any more; you can delete
+*UAD Hover Turn Local Signing* in Keychain Access.
+
+**Signed releases from GitHub Actions:** add these repository secrets (Settings → Secrets and
+variables → Actions). Without them, releases are built ad-hoc as before.
+
+| Secret | Value |
+|---|---|
+| `DEVELOPER_ID_P12` | Keychain Access → My Certificates → *Developer ID Application: …* → right-click → Export (.p12, with a password), then `base64 -i DeveloperID.p12 \| pbcopy` |
+| `DEVELOPER_ID_P12_PASSWORD` | the password you set when exporting |
+| `NOTARY_API_KEY` | App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → **+** (access: Developer) → download the `.p8` (only possible once), then `base64 -i AuthKey_XXXX.p8 \| pbcopy` |
+| `NOTARY_KEY_ID` | the key's ID from that page |
+| `NOTARY_ISSUER` | the *Issuer ID* shown above the keys |
+
+Delete the exported `.p12` and `.p8` files afterwards (`.gitignore` keeps them out of git anyway).
 
 ## How it works
 
@@ -110,7 +165,7 @@ src/
   actions.js, feedbacks.js, variables.js, config.js, util.js, upgrades.js
 helper/
   app/           UAD Hover & Turn menu bar app (Swift: AppKit + Network), icon
-  build-app.sh   builds/signs/installs the app (ARCHS="arm64 x86_64" for universal)
+  build-app.sh   builds, signs, notarizes (--notarize), installs (--install); ARCHS="arm64 x86_64" = universal
   make-signing-cert.sh   local code-signing certificate (npm run signing-cert)
   uad-touch-helper.swift command-line alternative
 tools/probe.js   read-only command line check
@@ -172,7 +227,8 @@ package build, and a macOS build of the menu bar app and the command-line helper
    ```
 
 The workflow checks that the tag matches both versions, runs the tests, and publishes a GitHub
-release with the Companion package and the universal macOS app. Versions with a suffix
+release with the Companion package and the universal macOS app (signed and notarized when the
+signing secrets are set). Versions with a suffix
 (`0.9.0-beta.1`) become pre-releases.
 
 Before the first release, fill in `repository` and `bugs` in `companion/manifest.json` with the

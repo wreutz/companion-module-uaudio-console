@@ -15,6 +15,9 @@ format `## <version> — <date>`.
 - GitHub Actions: tests on every push, releases from version tags (Companion package + universal
   macOS app), version check between tag, `package.json` and `companion/manifest.json`.
 - Universal (Apple Silicon + Intel) builds of the menu bar app: `ARCHS="arm64 x86_64"`.
+- Developer ID signing and notarization for the menu bar app: picked automatically when a Developer
+  ID certificate is in the keychain, `npm run build-app:notarized` locally, and in the release
+  workflow when the signing secrets are set (hardened runtime, notarized, stapled).
 
 ## 0.7.0 — 2026-12-04
 

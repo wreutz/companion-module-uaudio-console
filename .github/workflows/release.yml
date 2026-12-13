@@ -53,19 +53,62 @@ jobs:
     name: Hover & turn app
     needs: check
     runs-on: macos-latest
+    env:
+      # Signed + notarized when these repository secrets exist, otherwise ad-hoc (see README → Signing)
+      HAS_SIGNING: ${{ secrets.DEVELOPER_ID_P12 != '' && secrets.NOTARY_API_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Import the Developer ID certificate
+        if: env.HAS_SIGNING == 'true'
+        env:
+          DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+          NOTARY_API_KEY: ${{ secrets.NOTARY_API_KEY }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          echo "$DEVELOPER_ID_P12" | base64 --decode > "$RUNNER_TEMP/developer-id.p12"
+          security import "$RUNNER_TEMP/developer-id.p12" -k "$KEYCHAIN" -P "$DEVELOPER_ID_P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/developer-id.p12"
+          echo "$NOTARY_API_KEY" | base64 --decode > "$RUNNER_TEMP/notary-key.p8"
+          security find-identity -v -p codesigning "$KEYCHAIN"
+
       - name: Build the menu bar app (universal)
-        run: ARCHS="arm64 x86_64" bash helper/build-app.sh
+        env:
+          ARCHS: arm64 x86_64
+          NOTARY_KEY_PATH: ${{ env.HAS_SIGNING == 'true' && format('{0}/notary-key.p8', runner.temp) || '' }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER }}
+        run: |
+          if [ "$HAS_SIGNING" = "true" ]; then
+            bash helper/build-app.sh --notarize
+          else
+            echo "::warning::No signing secrets: the app is signed ad-hoc and not notarized."
+            bash helper/build-app.sh
+          fi
+
       - name: Zip it
         run: |
           cd helper/build
           ditto -c -k --keepParent "UAD Hover & Turn.app" "$GITHUB_WORKSPACE/UAD-Hover-and-Turn-${{ needs.check.outputs.version }}-macOS.zip"
+
       - uses: actions/upload-artifact@v4
         with:
           name: macos-app
           path: '*-macOS.zip'
           if-no-files-found: error
+
+      - name: Remove signing material
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/notary-key.p8" "$RUNNER_TEMP/developer-id.p12"
 
   release:
     name: Publish release
@@ -89,7 +132,7 @@ jobs:
           ---
           **Install the module:** download `uaudio-console-*.tgz` and import it in Companion (Modules → Import module package).
 
-          **Hover & turn (optional):** download the macOS zip, move *UAD Hover & Turn* to Applications. It is not notarized: the first time, right-click the app → *Open*, or run `xattr -dr com.apple.quarantine "/Applications/UAD Hover & Turn.app"`. Then allow it under System Settings → Privacy & Security → Accessibility.
+          **Hover & turn (optional):** download the macOS zip, move *UAD Hover & Turn* to Applications and open it, then allow it under System Settings → Privacy & Security → Accessibility. (If macOS says it can't check the app for malicious software, this build wasn't notarized: right-click → *Open* the first time.)
           NOTES
           cat notes.md
       - name: Create the release

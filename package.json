@@ -11,6 +11,7 @@
 		"format": "prettier -w .",
 		"probe": "node tools/probe.js",
 		"build-app": "bash helper/build-app.sh --install",
+		"build-app:notarized": "bash helper/build-app.sh --notarize --install",
 		"signing-cert": "bash helper/make-signing-cert.sh",
 		"build-helper": "swiftc -O -swift-version 5 -o helper/uad-touch-helper helper/uad-touch-helper.swift"
 	},

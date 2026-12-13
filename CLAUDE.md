@@ -123,6 +123,14 @@ while the focus is locked.
   permission is tied to the code signature → ad-hoc builds lose it on every rebuild → stable local
   identity via `npm run signing-cert`, plus a Relaunch command and `CGPreflightPostEventAccess()`.
 - Launch at Login: `SMAppService.mainApp` (macOS 13+), LaunchAgent plist on 11/12.
+- Signing (helper/build-app.sh): `$CODESIGN_IDENTITY` > Developer ID Application > local cert >
+  Apple Development > ad-hoc. Developer ID adds `--options runtime --timestamp` (needed for
+  notarization; no entitlements needed). `--notarize` uses `notarytool` with keychain profile
+  `uad-hover-notary` (or `$NOTARY_KEY_PATH/$NOTARY_KEY_ID/$NOTARY_ISSUER` in CI), then staples.
+  The owner has an Apple Developer membership (since Dec 2026). Changing the signing identity resets
+  the TCC permission once. Release workflow: secrets `DEVELOPER_ID_P12`, `DEVELOPER_ID_P12_PASSWORD`,
+  `NOTARY_API_KEY` (base64 .p8), `NOTARY_KEY_ID`, `NOTARY_ISSUER`; without them it builds ad-hoc.
+  Bundle id `local.companion.uad-hover-turn` — changing it also resets the permission and login item.
 - Swift can't be compiled in a Linux sandbox; CI's `macos-app` job is the compile check.
 
 ## Testing
@@ -146,7 +154,7 @@ Tested only against the mock engine / captured tree so far: preset recall and st
 set/adjust, button presets on Companion 5, the overview page, touch & turn by nudging.
 Not verified at all: folder preset recall format (setting *Presets inside folders are sent as*), switch
 parameters written as i/(n−1), touchscreen behaviour, the universal (x86_64) app slice, the release
-workflow itself (first tag will tell), `npm run package` (couldn't reach npm from the sandbox).
+workflow itself (first tag will tell), Developer ID signing/notarization on the owner's Mac and in CI, `npm run package` (couldn't reach npm from the sandbox).
 
 ## Ideas not done yet
 

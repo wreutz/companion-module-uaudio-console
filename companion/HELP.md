@@ -83,17 +83,20 @@ to UAD Console; anywhere else turns are ignored. It only accepts connections fro
 From a release (no developer tools needed):
 
 1. Download `UAD-Hover-and-Turn-<version>-macOS.zip` from the module's GitHub release, unzip it
-   and move **UAD Hover & Turn** to Applications.
-2. The app is not notarized by Apple. The first time, right-click it → **Open** → **Open**.
-   (Or in Terminal: `xattr -dr com.apple.quarantine "/Applications/UAD Hover & Turn.app"`.)
+   and move **UAD Hover & Turn** to Applications, then open it.
+2. If macOS says it can't check the app for malicious software, that build wasn't notarized:
+   right-click it → **Open** → **Open** the first time.
 
 Or build it yourself (needs the Xcode command line tools — Homebrew installs them; otherwise
 `xcode-select --install`), in the module folder:
 
 ```sh
-npm run signing-cert   # once: local signing certificate, keeps the permission across rebuilds
-npm run build-app      # builds, copies to Applications, starts it
+npm run build-app             # builds, signs, copies to Applications, starts it
+npm run build-app:notarized   # with an Apple Developer membership: Developer ID + notarized
 ```
+
+Without a Developer ID certificate, run `npm run signing-cert` once before: a local certificate, so
+the permission survives rebuilds. Setting up Developer ID signing: see the module's README.
 
 #### First start
 
@@ -131,7 +134,7 @@ missing.
 | What you see | What to do |
 |---|---|
 | No dial icon in the menu bar | On a MacBook with a notch, icons behind the notch are hidden when the menu bar is full — quit or hide other menu bar apps. On newer macOS check System Settings → Menu Bar. Open the app again to get its window. |
-| Allowed in System Settings, app still says "Allow Accessibility" | Click **Relaunch**. If it persists: quit the app, remove *UAD Hover & Turn* from the Accessibility list with **−**, open the app and allow it again — or `tccutil reset Accessibility local.companion.uad-hover-turn`. Happens after rebuilds signed ad-hoc; `npm run signing-cert` prevents it. |
+| Allowed in System Settings, app still says "Allow Accessibility" | Click **Relaunch**. If it persists: quit the app, remove *UAD Hover & Turn* from the Accessibility list with **−**, open the app and allow it again — or `tccutil reset Accessibility local.companion.uad-hover-turn`. Happens after rebuilds signed ad-hoc or after switching the signing certificate; Developer ID or `npm run signing-cert` prevents it. |
 | Button red, `hover_status` = "app not running" | Start the app (or switch on Launch at Login). |
 | Button red, `hover_status` = "off" or "disabled in menu bar app" | Switched off: *Hover & turn* in the connection settings, or *Enabled* in the app. |
 | Button gray "disabled" | Hover & turn preset: the connection is disabled in Companion. Other presets: disabled, or UAD Console not reachable. |
